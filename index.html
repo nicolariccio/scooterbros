@@ -212,19 +212,21 @@ input.rename { width: 100%; background: #1a191c; border: 1.5px solid #eeeaf0; bo
   var rnd = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); };
 
   /* real vehicles, shown in the game's "'YY Make Model" style */
-  var CARS = [["Ford","Mustang GT"],["Chevrolet","Corvette"],["Dodge","Challenger"],["Nissan","GT-R"],["Porsche","911"],["Toyota","Supra"],
-    ["Honda","Civic Type R"],["BMW","M3"],["Tesla","Model 3"],["Ford","F-150"],["Ram","1500"],["Jeep","Wrangler"],["Chevrolet","Tahoe"],
-    ["Cadillac","Escalade"],["Lamborghini","Huracán"],["Ferrari","F8"],["Mazda","MX-5"],["Subaru","WRX"],["Toyota","Tacoma"],["Mercedes","G-Class"],
-    ["Chevrolet","Impala"],["Cadillac","DeVille"],["Ford","Bronco"],["Volkswagen","Beetle"]];
-  var CLASSICS = [["Chevrolet","Bel Air",1955,1959],["Ford","Thunderbird",1957,1966],["Chevrolet","Camaro",1967,1972],["Pontiac","GTO",1965,1972],["Ford","Mustang",1965,1970]];
-  var BIKES = [["Ducati","Panigale V4"],["Harley-Davidson","Fat Boy"],["Kawasaki","Ninja ZX-10R"],["Yamaha","R1"],["Honda","CBR1000RR"]];
+  /* Italian mid-range vehicles: [make, model, first year, last year] */
+  var CARS = [["Fiat","Panda",2012,2025],["Fiat","500",2008,2025],["Fiat","Tipo",2016,2025],["Fiat","500X",2015,2025],["Fiat","Punto",2008,2018],
+    ["Fiat","Bravo",2008,2014],["Fiat","Doblò",2010,2022],["Fiat","600",2023,2025],["Fiat","Grande Panda",2025,2025],["Lancia","Ypsilon",2011,2025],
+    ["Lancia","Delta",2008,2014],["Alfa Romeo","Giulietta",2010,2020],["Alfa Romeo","MiTo",2008,2018],["Alfa Romeo","Tonale",2022,2025],
+    ["Alfa Romeo","Giulia",2016,2025],["Alfa Romeo","159",2008,2011],["Alfa Romeo","Junior",2024,2025],["Abarth","595",2012,2024]];
+  var CLASSICS = [["Fiat","500",1957,1975],["Fiat","127",1971,1983],["Fiat","128",1969,1985],["Fiat","Uno",1983,1995],["Fiat","Ritmo",1978,1988],
+    ["Alfa Romeo","Alfasud",1972,1984],["Lancia","Fulvia",1963,1976],["Autobianchi","A112",1969,1986],["Fiat","Panda 4x4",1983,2003]];
+  var BIKES = [["Vespa","Primavera 125",2014,2025],["Piaggio","Beverly 300",2010,2025],["Aprilia","SR GT 200",2022,2025],["Moto Guzzi","V7",2012,2025],
+    ["Ducati","Monster",2014,2025],["Aprilia","Tuono 660",2021,2025],["Benelli","TRK 502",2017,2025],["Piaggio","Liberty 125",2010,2025]];
   var DESTS = ["Your location", "Jason & Lucia's safehouse", "Ocean Drive, Vice Beach", "Port Gellhorn", "Kelly County", "Grassrivers"];
 
   function vehicle(kind) {
     var m, year;
-    if (kind === "bike") { m = pick(BIKES); year = rnd(2015, 2025); }
-    else if (kind === "classic") { m = pick(CLASSICS); year = rnd(m[2], m[3]); }
-    else { m = pick(CARS); year = rnd(2008, 2025); }
+    m = pick(kind === "bike" ? BIKES : kind === "classic" ? CLASSICS : CARS);
+    year = rnd(m[2], m[3]);
     return { kind: kind === "bike" ? "bike" : "car", name: "'" + String(year).slice(2) + " " + m[0] + " " + m[1], dist: rnd(120, 620) };
   }
   function uniqueList(n, impounded) {
