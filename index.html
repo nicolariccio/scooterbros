@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Scooter Bros">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Scooter Bros</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,500;0,700;0,800;1,900&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a full-screen car-delivery app. Garage list -> confirm sheet -> live map tracking, with a bottom tab bar. Safety orange on white, navy ink. Single fixed theme. */
+:root {
+  --orange: #ff5a1f;
+  --orange-soft: #fff0e8;
+  --navy: #14213d;
+  --bg: #f4f5f8;
+  --card: #ffffff;
+  --line: #e3e6ee;
+  --grey: #6b7280;
+  --green: #17a35b;
+  --font-display: "Archivo", "Arial Black", sans-serif;
+  --font-ui: "Manrope", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: var(--font-ui); color: var(--navy); background: #e6e8ee; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; -webkit-font-smoothing: antialiased; }
+button { font: inherit; cursor: pointer; color: inherit; }
+button, .tab, .logo { -webkit-user-select: none; user-select: none; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+.app { position: relative; height: 100%; max-width: 480px; margin: 0 auto; overflow: hidden; background: var(--bg); display: flex; flex-direction: column; }
+@media (min-width: 520px) { .app { box-shadow: 0 0 0 1px rgba(20,33,61,.06), 0 20px 60px rgba(20,33,61,.15); } }
+
+/* splash */
+.splash { position: absolute; inset: 0; z-index: 20; background: var(--orange); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; border: 0; width: 100%; }
+.splash svg { width: 120px; height: 120px; }
+.splash .word { font: italic 900 2.6rem/1 var(--font-display); letter-spacing: -.02em; text-transform: uppercase; }
+.splash small { font: 700 .8rem var(--font-ui); letter-spacing: .18em; text-transform: uppercase; opacity: .85; }
+.splash.hide { display: none; }
+
+/* header */
+.bar { flex: none; background: var(--card); padding: calc(10px + env(safe-area-inset-top)) 16px 10px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); min-height: calc(58px + env(safe-area-inset-top)); }
+.logo { display: flex; align-items: center; gap: 8px; font: italic 900 1.2rem var(--font-display); text-transform: uppercase; letter-spacing: -.01em; }
+.logo svg { width: 32px; height: 32px; color: var(--orange); }
+.wallet { margin-left: auto; display: flex; align-items: center; gap: 6px; background: #f1ecfd; color: #5a3be0; border-radius: 999px; padding: 6px 10px; font: 800 .82rem var(--font-ui); font-variant-numeric: tabular-nums; }
+.wallet b { width: 18px; height: 18px; border-radius: 5px; background: #5a3be0; color: #fff; display: grid; place-items: center; font: 800 .75rem var(--font-ui); }
+.back { background: none; border: 0; width: 34px; height: 34px; display: grid; place-items: center; margin-left: -6px; }
+.back svg { width: 20px; height: 20px; }
+.bar h1 { font: 800 1.1rem var(--font-ui); }
+
+.views { flex: 1; position: relative; min-height: 0; }
+.view { position: absolute; inset: 0; display: none; flex-direction: column; overflow-y: auto; }
+.view.on { display: flex; }
+.pad { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+/* plan banner */
+.plan { border-radius: 16px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; background: var(--navy); color: #fff; }
+.plan .n { font: italic 900 2rem/1 var(--font-display); color: var(--orange); font-variant-numeric: tabular-nums; }
+.plan p { font-size: .9rem; line-height: 1.3; }
+.plan p small { display: block; opacity: .7; font-size: .78rem; }
+.plan button { margin-left: auto; border: 0; background: var(--orange); color: #fff; font-weight: 800; font-size: .8rem; border-radius: 10px; padding: 8px 10px; white-space: nowrap; }
+
+.h2 { display: flex; align-items: baseline; justify-content: space-between; }
+.h2 h2 { font: 800 1.15rem var(--font-ui); }
+.h2 span { color: var(--grey); font-size: .85rem; }
+
+/* car card */
+.car { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; text-align: left; width: 100%; }
+.car .pic { background: linear-gradient(180deg, #f6f7fa, #eceef3); border-radius: 12px; height: 70px; display: grid; place-items: center; }
+.car .pic svg { width: 104px; height: 50px; }
+.car strong { display: block; font-size: 1rem; line-height: 1.2; }
+.car small { display: block; color: var(--grey); font-size: .8rem; margin-top: 3px; }
+.plate { display: inline-block; margin-top: 6px; font: 800 .72rem var(--font-ui); letter-spacing: .08em; border: 1.5px solid var(--navy); border-radius: 5px; padding: 1px 6px; background: #fff; }
+.car.sel { border-color: var(--orange); box-shadow: 0 0 0 2px var(--orange); }
+
+/* sheet */
+.sheet { flex: none; background: var(--card); border-top: 1px solid var(--line); padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+.btn { border-radius: 14px; padding: 14px; font: 800 1.05rem var(--font-ui); border: 1.5px solid var(--line); background: #fff; }
+.btn.primary { background: var(--orange); border-color: var(--orange); color: #fff; box-shadow: 0 6px 16px rgba(255,90,31,.3); }
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+
+/* confirm */
+.hero { background: var(--card); border-radius: 18px; border: 1px solid var(--line); padding: 16px; text-align: center; }
+.hero svg { width: 230px; max-width: 100%; height: 110px; }
+.hero strong { display: block; font: 800 1.2rem var(--font-ui); margin-top: 6px; }
+.hero small { color: var(--grey); }
+.rows { background: var(--card); border-radius: 18px; border: 1px solid var(--line); }
+.r { display: flex; align-items: center; gap: 12px; padding: 13px 14px; }
+.r + .r { border-top: 1px solid var(--line); }
+.r i { width: 34px; height: 34px; border-radius: 10px; background: var(--orange-soft); color: var(--orange); display: grid; place-items: center; flex: none; font-style: normal; }
+.r i svg { width: 18px; height: 18px; }
+.r p { flex: 1; font-size: .92rem; line-height: 1.25; }
+.r p small { display: block; color: var(--grey); font-size: .8rem; }
+.r b { font-variant-numeric: tabular-nums; }
+.free { color: var(--green); }
+.msg { min-height: 1.2em; text-align: center; color: #c2261d; font-weight: 700; font-size: .85rem; }
+
+/* tracking */
+.map { position: relative; flex: none; height: 46%; min-height: 250px; background: #e9edf2; }
+.map svg { width: 100%; height: 100%; display: block; }
+.track { flex: 1; background: var(--card); border-radius: 22px 22px 0 0; margin-top: -18px; position: relative; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; box-shadow: 0 -6px 20px rgba(20,33,61,.08); }
+.eta { display: flex; align-items: baseline; justify-content: space-between; }
+.eta strong { font: italic 900 1.7rem var(--font-display); }
+.eta span { color: var(--grey); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.pbar b { display: block; height: 100%; width: 0; background: var(--orange); transition: width .3s linear; }
+.steps { list-style: none; display: grid; gap: 10px; }
+.steps li { display: flex; align-items: center; gap: 10px; color: #a3a8b5; font-weight: 700; font-size: .92rem; }
+.steps li::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; flex: none; }
+.steps li.done { color: var(--navy); }
+.steps li.done::before { background: var(--orange); border-color: var(--orange); }
+.steps li.now { color: var(--orange); }
+.bro { display: flex; align-items: center; gap: 12px; background: var(--bg); border-radius: 14px; padding: 10px 12px; }
+.bro .av { width: 42px; height: 42px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font: 900 1rem var(--font-display); flex: none; }
+.bro p { flex: 1; font-size: .9rem; line-height: 1.25; }
+.bro p small { display: block; color: var(--grey); }
+.stars { display: flex; gap: 6px; justify-content: center; }
+.stars button { border: 0; background: none; font-size: 2rem; color: #d3d6de; line-height: 1; }
+.stars button.on { color: #ffb020; }
+
+/* history + premium */
+.hist { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+.hist svg { width: 64px; height: 30px; flex: none; }
+.hist p { flex: 1; font-size: .9rem; line-height: 1.25; }
+.hist p small { display: block; color: var(--grey); }
+.hist b { font-variant-numeric: tabular-nums; }
+.empty { text-align: center; color: var(--grey); padding: 40px 0; }
+.prem { background: var(--navy); color: #fff; border-radius: 22px; padding: 22px 18px; display: grid; gap: 10px; }
+.prem h2 { font: italic 900 1.8rem/1 var(--font-display); text-transform: uppercase; }
+.prem h2 em { color: var(--orange); font-style: inherit; }
+.prem ul { list-style: none; display: grid; gap: 8px; margin-top: 6px; }
+.prem li { display: flex; gap: 8px; font-size: .95rem; }
+.prem li::before { content: "✓"; color: var(--orange); font-weight: 900; }
+.price { font: 900 2rem var(--font-display); font-variant-numeric: tabular-nums; }
+.note { text-align: center; color: var(--grey); font-size: .72rem; line-height: 1.4; padding: 4px 8px 8px; }
+
+/* tabs */
+.tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border-top: 1px solid var(--line); padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); }
+.tab { border: 0; background: none; display: grid; justify-items: center; gap: 2px; font: 700 .72rem var(--font-ui); color: #9aa0ad; padding: 4px 0; }
+.tab svg { width: 24px; height: 24px; }
+.tab[aria-selected="true"] { color: var(--orange); }
+.app.flow .tabs { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .view.on { animation: in .18s ease-out; }
+  @keyframes in { from { opacity: .4; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="30" fill="currentColor"/>
+      <g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="18" cy="42" r="6"/><circle cx="46" cy="42" r="6"/>
+        <path d="M18 42h16l6-18h6"/><path d="M40 24l6 18"/><path d="M24 36h10"/>
+      </g>
+      <g stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M8 24h9M5 31h9"/></g>
+    </symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.5" fill="currentColor"/></symbol>
+    <symbol id="i-back" viewBox="0 0 20 20"><path d="M13 3 6 10l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-garage" viewBox="0 0 24 24"><path d="M3 10 12 4l9 6v10H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 20v-6h10v6M7 17h10" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <button class="splash" id="splash" type="button" aria-label="Open Scooter Bros">
+    <svg><use href="#logo" style="color:#14213d"/></svg>
+    <span class="word">Scooter Bros</span>
+    <small>Your ride. Delivered.</small>
+  </button>
+
+  <header class="bar" id="bar"></header>
+
+  <div class="views">
+    <!-- Garage -->
+    <section class="view on" id="v-garage" aria-label="Garage">
+      <div class="pad">
+        <div class="plan" id="plan"></div>
+        <div class="h2"><h2>Your Garage</h2><span id="carcount"></span></div>
+        <div id="cars" style="display:grid;gap:10px"></div>
+        <p class="note">Fan-made replica of the Scooter Bros app from GTA VI. Not affiliated with Rockstar Games. No real money.</p>
+      </div>
+    </section>
+
+    <!-- Confirm -->
+    <section class="view" id="v-confirm" aria-label="Confirm delivery">
+      <div class="pad" style="flex:1">
+        <div class="hero" id="hero"></div>
+        <div class="rows">
+          <div class="r"><i><svg><use href="#i-garage"/></svg></i><p>Pick up from<small id="c-from"></small></p></div>
+          <div class="r"><i><svg><use href="#i-pin"/></svg></i><p>Deliver to<small id="c-to">Your location · Ocean Drive, Vice Beach</small></p></div>
+          <div class="r"><i><svg><use href="#i-clock"/></svg></i><p>Estimated arrival</p><b id="c-eta"></b></div>
+          <div class="r"><i><svg><use href="#i-tag"/></svg></i><p>Delivery fee<small id="c-pay"></small></p><b id="c-fee"></b></div>
+        </div>
+        <p class="msg" id="c-msg" role="status"></p>
+      </div>
+      <div class="sheet">
+        <button class="btn primary" id="send" type="button">Send a Bro</button>
+        <button class="btn" type="button" data-back>Cancel</button>
+      </div>
+    </section>
+
+    <!-- Tracking -->
+    <section class="view" id="v-track" aria-label="Delivery tracking">
+      <div class="map" id="map"></div>
+      <div class="track">
+        <div class="eta"><strong id="t-title">Bro dispatched</strong><span id="t-eta"></span></div>
+        <div class="pbar"><b id="t-bar"></b></div>
+        <ol class="steps" id="t-steps">
+          <li>Bro dispatched</li><li>Picking up your car</li><li>On the way to you</li><li>Delivered</li>
+        </ol>
+        <div class="bro" id="t-bro"></div>
+        <div id="t-done" hidden style="display:grid;gap:10px">
+          <p style="text-align:center;font-weight:700">Rate your Bro</p>
+          <div class="stars" id="stars"></div>
+          <button class="btn primary" type="button" id="t-home">Back to Garage</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section class="view" id="v-history" aria-label="Deliveries">
+      <div class="pad" id="history"></div>
+    </section>
+
+    <!-- Premium -->
+    <section class="view" id="v-premium" aria-label="Premium">
+      <div class="pad">
+        <div class="prem">
+          <h2>Scooter Bros <em>Premium</em></h2>
+          <p style="opacity:.8">Skip the fees. Your bros are on call.</p>
+          <ul>
+            <li>3 free deliveries every day</li>
+            <li>Priority bros, faster arrival</li>
+            <li>Any car in your garage, anywhere in Leonida</li>
+          </ul>
+          <div class="price" id="p-price">$12,500</div>
+          <small style="opacity:.7">One-time payment with buckme</small>
+        </div>
+        <p class="msg" id="p-msg" role="status"></p>
+        <button class="btn primary" type="button" id="buy">Upgrade to Premium</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" data-tab="garage" aria-selected="true"><svg><use href="#i-garage"/></svg>Garage</button>
+    <button class="tab" role="tab" data-tab="history" aria-selected="false"><svg><use href="#i-list"/></svg>Deliveries</button>
+    <button class="tab" role="tab" data-tab="premium" aria-selected="false"><svg><use href="#i-star"/></svg>Premium</button>
+  </nav>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var fmt = function (v) { return "$" + Math.round(v).toLocaleString("en-US"); };
+  var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  var rnd = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); };
+
+  /* ---------- real cars, drawn as generic silhouettes ---------- */
+  var MODELS = [
+    ["Toyota", "Camry", "sedan"], ["Honda", "Civic", "sedan"], ["Tesla", "Model 3", "sedan"], ["BMW", "M3", "sedan"],
+    ["Subaru", "WRX", "sedan"], ["Ford", "Mustang GT", "coupe"], ["Chevrolet", "Corvette", "coupe"], ["Dodge", "Challenger", "coupe"],
+    ["Nissan", "GT-R", "coupe"], ["Porsche", "911 Carrera", "coupe"], ["Mazda", "MX-5 Miata", "coupe"], ["Lamborghini", "Huracán", "coupe"],
+    ["Ford", "F-150", "pickup"], ["Ram", "1500", "pickup"], ["Toyota", "Tacoma", "pickup"], ["Jeep", "Wrangler", "suv"],
+    ["Chevrolet", "Tahoe", "suv"], ["Cadillac", "Escalade", "suv"], ["Honda", "CR-V", "suv"], ["Land Rover", "Range Rover", "suv"],
+    ["Volkswagen", "Golf GTI", "hatch"], ["Mini", "Cooper S", "hatch"]
+  ];
+  var COLORS = [["Racing Red", "#d62b2b"], ["Midnight Black", "#22252b"], ["Arctic White", "#f3f4f6"], ["Ocean Blue", "#2463c7"],
+    ["Sunset Orange", "#f2711c"], ["Silver", "#b7bcc6"], ["Lime Green", "#7ac943"], ["Miami Teal", "#18b6a8"], ["Hot Pink", "#e8559b"], ["Gold", "#d4a63a"]];
+  var SPOTS = ["Watkins Auto Parts, Vice City", "Port Gellhorn Garage", "Vice Beach Parking Lot", "Kelly County Storage", "Downtown Parking Tower", "Grassrivers Marina"];
+  var SHAPES = {
+    sedan: ["M6 44 Q6 34 16 33 L30 32 L44 20 Q48 18 54 18 L76 18 Q82 18 86 22 L96 31 L108 33 Q114 34 114 40 L114 44 Z", "M35 31 L46 22 Q48 21 52 21 L63 21 L63 31 Z M67 21 L76 21 Q80 21 83 24 L90 31 L67 31 Z"],
+    coupe: ["M6 44 Q6 36 14 35 L36 33 L52 22 Q56 20 62 20 L78 21 Q84 22 90 27 L96 32 L110 34 Q114 35 114 40 L114 44 Z", "M43 32 L54 24 Q57 23 62 23 L70 23 L70 32 Z M74 23 L78 23 Q83 24 87 28 L91 32 L74 32 Z"],
+    suv: ["M6 44 L6 30 Q6 26 10 26 L22 24 L32 12 Q34 10 38 10 L88 10 Q92 10 94 14 L102 26 L110 28 Q114 29 114 34 L114 44 Z", "M27 25 L36 14 L58 14 L58 25 Z M62 14 L88 14 L95 25 L62 25 Z"],
+    pickup: ["M6 44 L6 30 Q6 27 10 27 L24 26 L34 13 Q36 11 40 11 L66 11 Q70 11 70 15 L70 28 L112 28 Q114 28 114 31 L114 44 Z", "M30 26 L38 15 L52 15 L52 26 Z M56 15 L64 15 Q66 15 66 17 L66 26 L56 26 Z"],
+    hatch: ["M6 44 Q6 34 14 33 L28 31 L42 18 Q45 16 50 16 L92 16 Q98 16 100 22 L104 32 L110 34 Q114 35 114 40 L114 44 Z", "M33 30 L44 19 L66 19 L66 30 Z M70 19 L92 19 Q95 19 96 23 L98 30 L70 30 Z"]
+  };
+  function carSVG(type, color) {
+    var s = SHAPES[type];
+    var light = color === "#f3f4f6" ? "#d5d8de" : "rgba(0,0,0,.18)";
+    var wheel = function (x) { return '<circle cx="' + x + '" cy="44" r="9" fill="#1d1f24"/><circle cx="' + x + '" cy="44" r="4" fill="#c9ccd3"/>'; };
+    return '<svg viewBox="0 0 120 56" aria-hidden="true"><ellipse cx="60" cy="53" rx="52" ry="2.5" fill="rgba(0,0,0,.12)"/>' +
+      '<path d="' + s[0] + '" fill="' + color + '" stroke="' + light + '" stroke-width="1.2"/>' +
+      '<path d="' + s[1] + '" fill="#bcd3e6" opacity=".9"/>' +
+      '<rect x="106" y="36" width="6" height="3" rx="1" fill="#ffd66b"/><rect x="7" y="37" width="5" height="3" rx="1" fill="#e2463b"/>' +
+      wheel(30) + wheel(92) + '</svg>';
+  }
+  function plate() { var L = "ABCDEFGHJKLMNPRSTUVWXYZ"; return pick(L) + pick(L) + pick(L) + " " + rnd(100, 999); }
+  function makeGarage() {
+    var pool = MODELS.slice(), out = [];
+    for (var i = 0; i < 4; i++) {
+      var m = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], c = pick(COLORS);
+      out.push({ make: m[0], model: m[1], type: m[2], year: rnd(2012, 2025), color: c[0], hex: c[1], plate: plate(), spot: pick(SPOTS) });
+    }
+    return out;
+  }
+
+  /* ---------- state ---------- */
+  var FEE = 350, PREMIUM = 12500, FREE_PER_DAY = 3;
+  var S = { wallet: 14800, premium: false, freeLeft: 0, cars: makeGarage(), sel: null, history: [], delivering: false };
+  var BROS = ["Marco", "Tyler", "Jayden", "Luis", "Kevin", "Andre", "Danny", "Rico"];
+  var nameOf = function (c) { return c.year + " " + c.make + " " + c.model; };
+
+  /* ---------- header + tabs ---------- */
+  function headerMain() {
+    $("bar").innerHTML = '<div class="logo"><svg><use href="#logo"/></svg>Scooter Bros</div>' +
+      '<div class="wallet" title="Paid with buckme"><b>b</b><span>' + fmt(S.wallet) + '</span></div>';
+  }
+  function headerBack(title) {
+    $("bar").innerHTML = '<button class="back" type="button" data-back aria-label="Back"><svg><use href="#i-back"/></svg></button><h1>' + title + '</h1>' +
+      '<div class="wallet"><b>b</b><span>' + fmt(S.wallet) + '</span></div>';
+  }
+  var current = "garage";
+  function show(name) {
+    current = name;
+    document.querySelectorAll(".view").forEach(function (v) { v.classList.toggle("on", v.id === "v-" + name); });
+    var flow = name === "confirm" || name === "track";
+    $("app").classList.toggle("flow", flow);
+    if (name === "confirm") headerBack("Confirm Delivery");
+    else if (name === "track") headerBack("Live Delivery");
+    else headerMain();
+    document.querySelectorAll(".tab").forEach(function (t) { t.setAttribute("aria-selected", t.getAttribute("data-tab") === name); });
+  }
+
+  /* ---------- garage ---------- */
+  function renderGarage() {
+    $("plan").innerHTML = S.premium
+      ? '<span class="n">' + S.freeLeft + '</span><p>free deliveries left today<small>Premium · resets at 6:00 AM</small></p>'
+      : '<span class="n">' + fmt(FEE) + '</span><p>per delivery<small>Go Premium for 3 free a day</small></p><button type="button" data-tab="premium">Go Premium</button>';
+    $("carcount").textContent = S.cars.length + " cars";
+    $("cars").innerHTML = S.cars.map(function (c, i) {
+      return '<button class="car" type="button" data-car="' + i + '"><span class="pic">' + carSVG(c.type, c.hex) + '</span>' +
+        '<span><strong>' + nameOf(c) + '</strong><small>' + c.color + ' · ' + c.spot + '</small><span class="plate">' + c.plate + '</span></span></button>';
+    }).join("");
+  }
+
+  /* ---------- confirm ---------- */
+  var eta = 0;
+  function openConfirm(i) {
+    S.sel = i; var c = S.cars[i];
+    eta = rnd(3, 7) - (S.premium ? 1 : 0);
+    $("hero").innerHTML = carSVG(c.type, c.hex) + '<strong>' + nameOf(c) + '</strong><small>' + c.color + ' · <span class="plate" style="margin:0">' + c.plate + '</span></small>';
+    $("c-from").textContent = c.spot;
+    $("c-eta").textContent = eta + " min";
+    var free = S.premium && S.freeLeft > 0;
+    $("c-fee").innerHTML = free ? '<span class="free">FREE</span>' : fmt(FEE);
+    $("c-pay").textContent = free ? "Premium · " + S.freeLeft + " free left today" : "Paid with buckme · " + fmt(S.wallet) + " available";
+    var ok = free || S.wallet >= FEE;
+    $("send").disabled = !ok;
+    $("c-msg").textContent = ok ? "" : "Not enough money in your buckme account.";
+    show("confirm");
+  }
+
+  /* ---------- tracking ---------- */
+  var MAP = '<svg viewBox="0 0 360 300" preserveAspectRatio="xMidYMid slice" aria-label="Map">' +
+    '<rect width="360" height="300" fill="#e9edf2"/>' +
+    '<path d="M318 0 C300 80 330 150 312 220 C300 270 320 300 320 300 L360 300 L360 0 Z" fill="#a9dcf0"/>' +
+    '<text x="336" y="150" font-family="Manrope" font-size="9" font-weight="700" fill="#5b8fa8" transform="rotate(90 336 150)">ATLANTIC</text>' +
+    '<rect x="186" y="156" width="60" height="48" rx="8" fill="#c8e8c2"/>' +
+    '<g fill="#f7f8fa">' +
+    '<rect x="8" y="8" width="52" height="42" rx="5"/><rect x="80" y="8" width="80" height="42" rx="5"/><rect x="180" y="8" width="70" height="42" rx="5"/>' +
+    '<rect x="8" y="70" width="52" height="60" rx="5"/><rect x="80" y="70" width="80" height="60" rx="5"/><rect x="180" y="70" width="70" height="60" rx="5"/>' +
+    '<rect x="8" y="150" width="52" height="60" rx="5"/><rect x="80" y="150" width="80" height="60" rx="5"/><rect x="270" y="70" width="34" height="60" rx="5"/>' +
+    '<rect x="8" y="230" width="52" height="62" rx="5"/><rect x="80" y="230" width="80" height="62" rx="5"/><rect x="180" y="230" width="70" height="62" rx="5"/></g>' +
+    '<g stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round"><path d="M0 60H310M0 140H305M0 220H310M70 0V300M170 0V300M260 0V300"/></g>' +
+    '<g stroke="#ffd98a" stroke-width="3" fill="none"><path d="M0 140H305"/></g>' +
+    '<text x="76" y="137" font-family="Manrope" font-size="7" font-weight="700" fill="#8a93a3">OCEAN DR</text>' +
+    '<path id="route" d="M70 60H260V140H170V220" fill="none" stroke="#ff5a1f" stroke-width="4" stroke-dasharray="2 7" stroke-linecap="round"/>' +
+    '<g transform="translate(70 60)"><circle r="11" fill="#14213d"/><text y="4" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="10" fill="#ff5a1f">SB</text></g>' +
+    '<g transform="translate(260 60)"><circle r="10" fill="#fff" stroke="#14213d" stroke-width="2.5"/><rect x="-5" y="-3" width="10" height="6" rx="2" fill="#14213d"/></g>' +
+    '<g transform="translate(170 220)"><circle r="14" fill="rgba(36,99,199,.2)"/><circle r="7" fill="#2463c7" stroke="#fff" stroke-width="2.5"/></g>' +
+    '<g id="mover"><circle r="12" fill="#ff5a1f" stroke="#fff" stroke-width="3"/><g id="moverIcon"></g></g>' +
+    '</svg>';
+  var timer = null;
+  function startTracking() {
+    var c = S.cars[S.sel], free = S.premium && S.freeLeft > 0, fee = free ? 0 : FEE;
+    if (free) S.freeLeft--; else S.wallet -= FEE;
+    var bro = pick(BROS);
+    S.history.unshift({ car: c, bro: bro, fee: fee, when: new Date(), rating: 0 });
+    $("map").innerHTML = MAP;
+    $("t-bro").innerHTML = '<span class="av">' + bro[0] + '</span><p>' + bro + ' is on it<small>Scooter Bro · ★ 4.' + rnd(6, 9) + ' · ' + c.plate + '</small></p>';
+    $("t-done").hidden = true; $("t-done").style.display = "none";
+    $("stars").innerHTML = [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-star="' + n + '" aria-label="' + n + ' stars">★</button>'; }).join("");
+    show("track");
+    var route = document.getElementById("route"), L = route.getTotalLength(), leg1 = 190 / L;
+    var total = 16000, t0 = performance.now(), mover = document.getElementById("mover"), icon = document.getElementById("moverIcon");
+    var scooterIcon = '<path d="M-5 3h6l2-6h2M-4 -1h4" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="-5" cy="4" r="2" fill="#fff"/><circle cx="5" cy="4" r="2" fill="#fff"/>';
+    var carIcon = '<rect x="-6" y="-3" width="12" height="6" rx="2" fill="#fff"/><circle cx="-3" cy="3.5" r="1.6" fill="#14213d"/><circle cx="3" cy="3.5" r="1.6" fill="#14213d"/>';
+    S.delivering = true; clearInterval(timer);
+    timer = setInterval(function () {
+      var p = Math.min(1, (performance.now() - t0) / total);
+      var pt = route.getPointAtLength(p * L);
+      mover.setAttribute("transform", "translate(" + pt.x + " " + pt.y + ")");
+      icon.innerHTML = p < leg1 ? scooterIcon : carIcon;
+      var stage = p < 0.08 ? 0 : p < leg1 ? 1 : p < 1 ? 2 : 3;
+      document.querySelectorAll("#t-steps li").forEach(function (li, k) { li.className = k < stage ? "done" : k === stage ? (stage === 3 ? "done" : "now") : ""; });
+      $("t-title").textContent = ["Bro dispatched", "Picking up your car", "On the way to you", "Your car has arrived!"][stage];
+      var left = Math.max(0, Math.ceil(eta * 60 * (1 - p)));
+      $("t-eta").textContent = stage === 3 ? "Delivered" : Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " left";
+      $("t-bar").style.width = (p * 100) + "%";
+      if (p >= 1) {
+        clearInterval(timer); S.delivering = false;
+        $("t-bro").querySelector("p").innerHTML = 'Your ' + c.make + ' ' + c.model + ' is outside<small>Delivered by ' + bro + ' · keys in the ignition</small>';
+        $("t-done").hidden = false; $("t-done").style.display = "grid";
+        c.spot = "Ocean Drive, Vice Beach (with you)";
+      }
+    }, 50);
+  }
+
+  /* ---------- history ---------- */
+  function renderHistory() {
+    $("history").innerHTML = '<div class="h2"><h2>Deliveries</h2><span>' + S.history.length + ' total</span></div>' +
+      (S.history.length ? S.history.map(function (h) {
+        var t = h.when.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+        return '<div class="hist">' + carSVG(h.car.type, h.car.hex) + '<p>' + h.car.make + ' ' + h.car.model + '<small>Today ' + t + ' · by ' + h.bro + (h.rating ? ' · ' + "★".repeat(h.rating) : '') + '</small></p><b>' + (h.fee ? fmt(h.fee) : '<span class="free">FREE</span>') + '</b></div>';
+      }).join("") : '<p class="empty">No deliveries yet. Pick a car from your garage and send a Bro.</p>');
+  }
+
+  /* ---------- premium ---------- */
+  function renderPremium() {
+    $("buy").disabled = S.premium;
+    $("buy").textContent = S.premium ? "You're Premium" : "Upgrade to Premium";
+    $("p-price").textContent = S.premium ? "Active" : fmt(PREMIUM);
+    $("p-msg").textContent = "";
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("click", function (e) {
+    var t;
+    if ((t = e.target.closest("[data-car]"))) { openConfirm(+t.getAttribute("data-car")); return; }
+    if ((t = e.target.closest("[data-tab]"))) {
+      var name = t.getAttribute("data-tab");
+      if (name === "history") renderHistory();
+      if (name === "premium") renderPremium();
+      if (name === "garage") renderGarage();
+      show(name); return;
+    }
+    if ((t = e.target.closest("[data-star]"))) {
+      var n = +t.getAttribute("data-star");
+      document.querySelectorAll("#stars button").forEach(function (b, k) { b.classList.toggle("on", k < n); });
+      if (S.history[0]) S.history[0].rating = n; return;
+    }
+    if (e.target.closest("[data-back]")) {
+      if (current === "track" && S.delivering) return;
+      renderGarage(); show("garage");
+    }
+  });
+  $("send").addEventListener("click", startTracking);
+  $("t-home").addEventListener("click", function () { renderGarage(); show("garage"); });
+  $("buy").addEventListener("click", function () {
+    if (S.wallet < PREMIUM) { $("p-msg").textContent = "Not enough money in your buckme account."; return; }
+    S.wallet -= PREMIUM; S.premium = true; S.freeLeft = FREE_PER_DAY;
+    renderPremium(); headerMain(); $("p-msg").style.color = "var(--green)"; $("p-msg").textContent = "Welcome to Premium! 3 free deliveries today.";
+  });
+  var openApp = function () { $("splash").classList.add("hide"); };
+  $("splash").addEventListener("click", openApp);
+  setTimeout(openApp, 1600);
+
+  renderGarage(); show("garage");
+})();
+</script>
+<script data-goatcounter="https://buckme.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
